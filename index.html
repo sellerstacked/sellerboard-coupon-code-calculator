@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>sellerboard savings calculator (unofficial)</title>
+  <meta name="description" content="Compare sellerboard's monthly and yearly billing, see when your first payment is due and check what a discount code would really save.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="page-head">
+    <h1>sellerboard savings calculator</h1>
+    <p>Compare monthly and yearly billing, see when your first payment is due and check what a discount code would really save you.</p>
+    <p class="small">Unofficial. Made by Seller Stacked, which is a sellerboard affiliate. sellerboard doesn't run or endorse this tool. It works offline and doesn't collect anything you type.</p>
+  </header>
+
+  <main>
+    <section aria-labelledby="usage-title">
+      <h2 id="usage-title">1. Find the plan you need</h2>
+      <form id="usage" class="fields" novalidate>
+        <label>Orders a month
+          <input id="use-orders" type="number" inputmode="numeric" min="0" step="1" value="1000">
+        </label>
+        <label>Review requests a month
+          <input id="use-reviewRequests" type="number" inputmode="numeric" min="0" step="1" value="100">
+        </label>
+        <label>Extra seller accounts
+          <input id="use-extraAccounts" type="number" inputmode="numeric" min="0" step="1" value="0">
+        </label>
+        <label>Extra users
+          <input id="use-extraUsers" type="number" inputmode="numeric" min="0" step="1" value="0">
+        </label>
+      </form>
+      <p id="suggestion" role="status"></p>
+      <button id="usePlan" type="button"></button>
+    </section>
+
+    <section aria-labelledby="cost-title">
+      <h2 id="cost-title">2. Set your costs</h2>
+      <form id="calculator" novalidate>
+        <div class="fields">
+          <label>Plan
+            <select id="plan"></select>
+          </label>
+          <label>Months to compare
+            <input id="periodMonths" type="number" inputmode="numeric" min="1" max="60" step="1" value="12">
+            <span class="hint">Counted from sign-up, so it includes the free trial</span>
+          </label>
+          <label>Sign-up date
+            <input id="startDate" type="date">
+          </label>
+        </div>
+
+        <details>
+          <summary>Change prices, trials, tax or add a code</summary>
+          <div class="fields">
+            <label>Monthly price ($)
+              <input id="monthlyPrice" type="number" inputmode="decimal" min="0" step="0.01">
+            </label>
+            <label>Yearly invoice ($)
+              <input id="annualPrice" type="number" inputmode="decimal" min="0" step="0.01">
+            </label>
+            <label>Standard trial (months)
+              <input id="standardTrial" type="number" inputmode="numeric" min="0" max="12" step="1">
+            </label>
+            <label>Longer trial (months)
+              <input id="longerTrial" type="number" inputmode="numeric" min="0" max="12" step="1">
+              <span class="hint">Two months on our affiliate offer</span>
+            </label>
+            <label>Discount code (% off)
+              <input id="codePercent" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="0">
+              <span class="hint">Leave at 0 unless you've been given a code</span>
+            </label>
+            <label>Payments the code covers
+              <input id="codePayments" type="number" inputmode="numeric" min="0" max="60" step="1" value="1">
+            </label>
+            <label>Code works on
+              <select id="codeAppliesTo">
+                <option value="both">Monthly and yearly</option>
+                <option value="monthly">Monthly only</option>
+                <option value="annual">Yearly only</option>
+              </select>
+            </label>
+            <label>Tax to add (%)
+              <input id="taxPercent" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="0">
+              <span class="hint">sellerboard's EU prices don't include VAT</span>
+            </label>
+          </div>
+        </details>
+        <button id="startAgain" type="button">Start again</button>
+      </form>
+    </section>
+
+    <div id="errors" class="errors" role="alert" hidden>
+      <p><strong>Check these first:</strong></p>
+      <ul id="errorList"></ul>
+    </div>
+
+    <div id="results">
+      <section aria-labelledby="result-title">
+        <h2 id="result-title">3. See what you'd pay</h2>
+        <p id="summary" class="summary" role="status"></p>
+
+        <h3>What you'd really save</h3>
+        <dl class="savings">
+          <div>
+            <dt>Paying yearly <span class="tag">Discount</span></dt>
+            <dd class="figure" id="annualSaving"></dd>
+            <dd id="annualSavingNote"></dd>
+          </div>
+          <div>
+            <dt>Longer trial, monthly billing <span class="tag">Payments avoided</span></dt>
+            <dd class="figure" id="avoidedSaving"></dd>
+            <dd id="avoidedNote"></dd>
+          </div>
+          <div>
+            <dt>Longer trial, yearly billing <span class="tag">Payment delayed</span></dt>
+            <dd class="figure" id="delaySaving"></dd>
+            <dd id="delayNote"></dd>
+          </div>
+          <div id="codeResult" hidden>
+            <dt>Your discount code <span class="tag">Discount, if it works</span></dt>
+            <dd class="figure" id="codeSaving"></dd>
+            <dd id="codeNote"></dd>
+          </div>
+        </dl>
+
+        <h3>Four ways to pay, side by side</h3>
+        <div class="scenarios">
+          <article>
+            <h4>Monthly, <span id="msTrial"></span></h4>
+            <p class="figure" id="msTotal"></p>
+            <dl><dt>Payments</dt><dd id="msCount"></dd><dt>First payment</dt><dd id="msFirst"></dd><dt>Average a month</dt><dd id="msAverage"></dd><dt>Paid beyond this period</dt><dd id="msAhead"></dd></dl>
+          </article>
+          <article>
+            <h4>Monthly, <span id="mlTrial"></span></h4>
+            <p class="figure" id="mlTotal"></p>
+            <dl><dt>Payments</dt><dd id="mlCount"></dd><dt>First payment</dt><dd id="mlFirst"></dd><dt>Average a month</dt><dd id="mlAverage"></dd><dt>Paid beyond this period</dt><dd id="mlAhead"></dd></dl>
+          </article>
+          <article>
+            <h4>Yearly, <span id="asTrial"></span></h4>
+            <p class="figure" id="asTotal"></p>
+            <dl><dt>Payments</dt><dd id="asCount"></dd><dt>First payment</dt><dd id="asFirst"></dd><dt>Average a month</dt><dd id="asAverage"></dd><dt>Paid beyond this period</dt><dd id="asAhead"></dd></dl>
+          </article>
+          <article>
+            <h4>Yearly, <span id="alTrial"></span></h4>
+            <p class="figure" id="alTotal"></p>
+            <dl><dt>Payments</dt><dd id="alCount"></dd><dt>First payment</dt><dd id="alFirst"></dd><dt>Average a month</dt><dd id="alAverage"></dd><dt>Paid beyond this period</dt><dd id="alAhead"></dd></dl>
+          </article>
+        </div>
+        <p class="small">The average spreads what you pay in this period over every month in it, including the free ones.</p>
+      </section>
+
+      <section aria-labelledby="schedule-title">
+        <h2 id="schedule-title">4. Check your payment dates</h2>
+        <label class="inline">Show payments for
+          <select id="schedulePick">
+            <option value="monthlyLonger">Monthly billing, longer trial</option>
+            <option value="annualLonger">Yearly billing, longer trial</option>
+            <option value="monthlyStandard">Monthly billing, standard trial</option>
+            <option value="annualStandard">Yearly billing, standard trial</option>
+          </select>
+        </label>
+        <div class="table-wrap" id="scheduleTable">
+          <table>
+            <thead><tr><th scope="col">Date</th><th scope="col">Price</th><th scope="col">Tax</th><th scope="col">Total</th></tr></thead>
+            <tbody id="scheduleRows"></tbody>
+          </table>
+        </div>
+        <p id="scheduleEmpty" hidden>There are no payments in this period.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="small">
+    <p>Prices checked on <span id="checkedOn"></span>, in US dollars before tax. We assume your first payment is due the day the trial ends. Check the date and price in your own sellerboard account before you pay.</p>
+  </footer>
+
+  <noscript><p class="errors">This calculator needs JavaScript. The README has the prices and worked examples.</p></noscript>
+  <script src="pricing-data.js"></script>
+  <script src="calculator.js"></script>
+</body>
+</html>
